@@ -95,7 +95,7 @@ input { width: 4.5rem; padding: .45rem; border: 1px solid var(--accent); border-
   background: var(--navy-deep);
   padding: .55rem 0 calc(.55rem + env(safe-area-inset-bottom));
 }
-.bottom div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
+.bottom div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
 .bottom a {
   display: grid;
   place-items: center;
@@ -117,3 +117,8 @@ input { width: 4.5rem; padding: .45rem; border: 1px solid var(--accent); border-
 .spa-readings div { padding: .65rem .8rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--navy-deep); }
 .spa-readings dt { color: var(--accent); }
 .spa-readings dd { margin: .15rem 0 0; font-size: 1.23rem; font-weight: 650; }
+
+@media (max-width: 26rem) {
+  body { padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
+  .bottom div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
