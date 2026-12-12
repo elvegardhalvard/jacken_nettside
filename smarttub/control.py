@@ -11,6 +11,9 @@ from aiohttp import web
 from poll import connect_spa, snapshot_from, temperature_limits, write_snapshot
 
 
+LIGHT_COLORS = ("AQUA", "BLUE", "PURPLE", "RED", "YELLOW", "GREEN", "COLOR_WHEEL")
+
+
 class ControlRejected(Exception):
     pass
 
@@ -105,11 +108,17 @@ async def equipment_devices(spa, kind):
 
 
 def equipment_status(kind, devices):
-    return [
-        {"id": identifier, "state": ("OFF" if device.mode.name == "OFF" else "ON")
-         if kind == "lights" else device.state.name}
-        for identifier, device in devices.items()
-    ]
+    if kind == "lights":
+        return [
+            {"id": identifier, "state": "OFF" if device.mode.name == "OFF" else "ON",
+             "mode": device.mode.name}
+            for identifier, device in devices.items()
+        ]
+    return [{"id": identifier, "state": device.state.name} for identifier, device in devices.items()]
+
+
+def matches_light(reading, action):
+    return reading["state"] == action if action in ("ON", "OFF") else reading["mode"] == action
 
 
 async def equipment_operation(kind, change=None):
@@ -127,15 +136,17 @@ async def equipment_operation(kind, change=None):
         device = devices.get(identifier)
         if device is None:
             raise ControlRejected("Fant ikke denne enheten på spabadet.")
-        current = equipment_status(kind, {identifier: device})[0]["state"]
+        reading = equipment_status(kind, {identifier: device})[0]
+        current = reading["state"]
         if current != expected:
             raise ControlRejected("Statusen har endret seg. Sjekk enheten og prøv igjen.")
-        if current == action:
+        if kind == "lights" and matches_light(reading, action):
             return {"online": online, "devices": equipment_status(kind, devices)}
 
         try:
             if kind == "lights":
-                await device.set_mode(device.LightMode[action], 0 if action == "OFF" else 50)
+                intensity = 0 if action == "OFF" else device.intensity or 50
+                await device.set_mode(device.LightMode[action], intensity)
             else:
                 await device.toggle()
         except RuntimeError as error:
@@ -147,8 +158,11 @@ async def equipment_operation(kind, change=None):
         except (aiohttp.ClientError, asyncio.TimeoutError) as error:
             raise ConfirmationPending from error
         readings = equipment_status(kind, devices)
-        state = next((item["state"] for item in readings if item["id"] == identifier), None)
-        if state is None or (state != action if kind == "lights" else state == expected):
+        reading = next((item for item in readings if item["id"] == identifier), None)
+        if reading is None:
+            raise ConfirmationPending
+        confirmed = matches_light(reading, action) if kind == "lights" else reading["state"] != expected
+        if not confirmed:
             raise ConfirmationPending
         return {"online": online, "devices": readings}
 
@@ -170,10 +184,13 @@ async def handle_equipment(request):
         identifier, action, expected = (payload[key] for key in ("id", "action", "expected"))
     except (ValueError, TypeError, KeyError):
         return failure(400, "Ugyldig kommando.")
-    allowed = ("ON", "OFF") if kind == "lights" else ("NEXT",)
+    allowed = ("ON", "OFF") + LIGHT_COLORS if kind == "lights" else ("NEXT",)
     states = ("ON", "OFF") if kind == "lights" else ("OFF", "LOW", "HIGH")
     if not isinstance(identifier, str) or action not in allowed or expected not in states:
         return failure(400, "Ugyldig kommando.")
+
+    if kind == "lights" and action in LIGHT_COLORS and identifier != "3":
+        return failure(400, "Fargevalg er satt opp for innvendig lyssone 3.")
 
     lock = request.app["temperature_lock"]
     if lock.locked():

@@ -2,49 +2,9 @@
 <html lang="nb">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0; url=index.html">
   <title>Kontroller | Highjacken på Himmelberget</title>
   <link rel="stylesheet" href="style.css">
-  <script src="kontroller.js" defer></script>
 </head>
-<body>
-  <main>
-    <section class="card controller temperature-card" aria-labelledby="kontroller">
-      <h2 id="kontroller">Kontroller</h2>
-      <p id="spa-status" role="status">Henter spabadstatus …</p>
-      <div class="temperature-dial">
-        <div class="dial-face" id="temperature-dial" role="slider" tabindex="0" aria-label="Måltemperatur" aria-disabled="true" aria-valuemin="27" aria-valuemax="40" aria-valuenow="27">
-          <div class="dial-track" aria-hidden="true"></div>
-          <div class="dial-needle" aria-hidden="true"><span></span></div>
-        </div>
-        <div class="dial-readout">
-          <span>Vanntemperatur</span>
-          <strong id="spa-water">–</strong>
-          <span class="dial-target">Mål <strong id="spa-target">–</strong></span>
-        </div>
-      </div>
-      <div class="temperature-steps" aria-label="Juster måltemperatur">
-        <button id="temperature-minus" type="button" aria-label="Senk måltemperaturen med 0,5 grader" disabled>−</button>
-        <button id="temperature-plus" type="button" aria-label="Øk måltemperaturen med 0,5 grader" disabled>+</button>
-      </div>
-      <p id="spa-command-status" role="status"></p>
-      <div class="equipment-links">
-        <a href="lys.html">Lysstyring <span aria-hidden="true">→</span></a>
-        <a href="jetstrommer.html">Jetstrømmer <span aria-hidden="true">→</span></a>
-      </div>
-      <dl class="spa-readings">
-        <div><dt>Varmeelement</dt><dd id="spa-heater">–</dd></div>
-        <div><dt>Vannet sist målt</dt><dd id="spa-measured">–</dd></div>
-      </dl>
-    </section>
-  </main>
-  <nav class="bottom" aria-label="Hovedmeny">
-    <div>
-      <a href="index.html">Vedlikehold</a>
-      <a href="kontroller.html" aria-current="page">Kontroller</a>
-      <a href="informasjon.html">Informasjon</a>
-      <a href="innstillinger.html">Innstillinger</a>
-    </div>
-  </nav>
-</body>
+<body><main><a class="equipment-back" href="index.html">Gå til Kontroller</a></main></body>
 </html>
