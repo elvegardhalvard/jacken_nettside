@@ -6,7 +6,6 @@ python_path="$HOME/smarttub-test/bin/python"
 service_user=$(id -un)
 nginx_site=/etc/nginx/sites-available/default
 nginx_snippet=/etc/nginx/snippets/highjacken-control.conf
-control_key=/etc/highjacken-control.env
 if [ "$(id -u)" -eq 0 ] || [ ! -x "$python_path" ]; then
     echo 'Kjør som samme bruker som installerte SmartTub-status.' >&2
     exit 1
@@ -17,11 +16,6 @@ sudo test -e /etc/nginx/sites-enabled/default
 sudo nginx -t
 
 sudo install -m 0644 "$repo_dir/smarttub/poll.py" "$repo_dir/smarttub/control.py" /usr/local/lib/highjacken/
-if ! sudo test -s "$control_key"; then
-    sudo install -m 0600 /dev/null "$control_key"
-    "$python_path" -c 'import secrets; print("HIGHJACKEN_CONTROL_KEY=" + secrets.token_hex(16))' |
-        sudo tee "$control_key" >/dev/null
-fi
 
 sudo tee /etc/systemd/system/highjacken-control.service >/dev/null <<EOF
 [Unit]
@@ -32,7 +26,6 @@ Wants=network-online.target
 [Service]
 User=$service_user
 EnvironmentFile=/etc/highjacken-smarttub.env
-EnvironmentFile=$control_key
 ExecStart="$python_path" /usr/local/lib/highjacken/control.py
 Restart=on-failure
 RestartSec=5s
@@ -77,5 +70,4 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now highjacken-control.service
 sudo systemctl restart highjacken-control.service
 sudo systemctl reload nginx
-printf 'Kontrollkode til nettsiden (behold den privat): '
-sudo cut -d= -f2 "$control_key"
+echo 'Temperaturstyring er aktivert.'
