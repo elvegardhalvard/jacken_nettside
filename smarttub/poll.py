@@ -1,4 +1,4 @@
-"""Fetch a limited, read-only SmartTub snapshot for Nginx."""
+"""Fetch SmartTub control status and detailed readings for the LAN site."""
 
 import asyncio
 from datetime import datetime, timezone
@@ -76,7 +76,37 @@ async def fetch():
     async with aiohttp.ClientSession(timeout=timeout) as session:
         spa = await connect_spa(session)
         status = await spa.get_status()
-        return snapshot_from(status.properties)
+        raw = status.properties
+        snapshot = snapshot_from(raw)
+        equipment = await asyncio.gather(
+            *(optional_read(spa, path, key) for path, key in (
+                ("pumps", "pumps"), ("lights", "lights"), ("errors", "content"),
+            ))
+        )
+        details = dict(raw)
+        for key, value in zip(("pumps", "lights", "errors"), equipment):
+            if isinstance(value, list) and details.get(key) is None:
+                details[key] = value
+        return snapshot, {"fetchedAt": snapshot["fetchedAt"], "data": non_null(details)}
+
+
+async def optional_read(spa, path, key):
+    try:
+        response = await asyncio.wait_for(spa.request("GET", path), timeout=6)
+        return response.get(key)
+    except (aiohttp.ClientError, asyncio.TimeoutError, AttributeError, ValueError):
+        return None
+
+
+def non_null(value):
+    if isinstance(value, dict):
+        return {key: non_null(item) for key, item in value.items() if item is not None}
+    if isinstance(value, list):
+        return [non_null(item) for item in value if item is not None]
+    # A non-finite number is unavailable and is not valid JSON.
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
 
 
 def write_snapshot(path, snapshot):
@@ -97,8 +127,10 @@ if __name__ == "__main__":
     # The library can log full responses at debug level. Keep logs free of payloads.
     logging.disable(logging.CRITICAL)
     try:
-        snapshot = asyncio.run(asyncio.wait_for(fetch(), timeout=55))
-        write_snapshot(Path(sys.argv[1]), snapshot)
+        snapshot, details = asyncio.run(asyncio.wait_for(fetch(), timeout=55))
+        path = Path(sys.argv[1])
+        write_snapshot(path, snapshot)
+        write_snapshot(path.with_name("details.json"), details)
     except Exception as error:
         reason = error.__class__.__name__
         if isinstance(error, aiohttp.ClientResponseError):
