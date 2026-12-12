@@ -24,10 +24,34 @@ def celsius(value, unit):
     return None
 
 
+def temperature_limits(status):
+    prefix = {"LOW": "low", "HIGH": "high"}.get(status.get("tempRange"))
+    if prefix is None:
+        raise ValueError("Badets temperaturmodus er ukjent.")
+    limits = [status.get(prefix + "Range" + edge + "Temp") for edge in ("Low", "High")]
+    if any(type(value) not in (int, float) or not math.isfinite(value) for value in limits):
+        raise ValueError("Badets temperaturgrenser er utilgjengelige.")
+    low_f, high_f = limits
+    # These SmartTub limit fields use Fahrenheit even for a Celsius display.
+    low_c = math.ceil((low_f - 32) * 10 / 9) / 2
+    high_c = min(40, math.floor((high_f - 32) * 10 / 9) / 2)
+    if low_c > high_c:
+        raise ValueError("Badets temperaturgrenser er ugyldige.")
+    return low_c, high_c
+
+
 def snapshot_from(status):
     water = status.get("water") or {}
     unit = status.get("displayTemperatureFormat")
+    low = high = None
+    if unit == "CELSIUS":
+        try:
+            low, high = temperature_limits(status)
+        except ValueError:
+            pass
     return {
+        "minTargetC": low,
+        "maxTargetC": high,
         "waterC": celsius(water.get("temperature"), unit),
         "targetC": celsius(status.get("setTemperature"), unit),
         "heater": status.get("heater"),
