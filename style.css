@@ -42,3 +42,8 @@ input { width: 5rem; padding: .45rem; border: 1px solid var(--green); border-rad
   .interval { grid-template-columns: 1fr auto; }
   .actions { grid-column: 1 / -1; }
 }
+
+.alerts { margin-bottom: 1rem; }
+.alerts p, .alerts ul { margin: .65rem 0 0; }
+.alerts ul { padding-inline-start: 1.25rem; color: #9c341f; font-weight: 600; }
+.alerts li + li { margin-top: .35rem; }
