@@ -109,3 +109,11 @@ input { width: 4.5rem; padding: .45rem; border: 1px solid var(--accent); border-
 .alerts p, .alerts ul { margin: .65rem 0 0; }
 .alerts ul { padding-inline-start: 1.25rem; color: var(--warning); font-weight: 600; }
 .alerts li + li { margin-top: .35rem; }
+
+.controller { margin-bottom: 1rem; }
+#spa-status { margin: .45rem 0 .9rem; color: var(--accent); }
+#spa-status[data-warning="true"] { color: var(--warning); }
+.spa-readings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .55rem; margin: 0; }
+.spa-readings div { padding: .65rem .8rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--navy-deep); }
+.spa-readings dt { color: var(--accent); }
+.spa-readings dd { margin: .15rem 0 0; font-size: 1.23rem; font-weight: 650; }
