@@ -44,6 +44,7 @@ async function refreshSpa() {
     if (!result.ok) throw new Error("Status unavailable");
     const snapshot = await result.json();
     if (!Number.isFinite(Date.parse(snapshot?.fetchedAt))) throw new Error("Invalid status");
+    if (spaSnapshot && Date.parse(snapshot.fetchedAt) < Date.parse(spaSnapshot.fetchedAt)) return;
     spaSnapshot = snapshot;
     displaySpa(spaSnapshot);
   } catch {
@@ -54,3 +55,36 @@ async function refreshSpa() {
 }
 
 refreshSpa();
+
+const temperatureForm = document.querySelector("#spa-temperature-form");
+const commandStatus = document.querySelector("#spa-command-status");
+const submitTemperature = temperatureForm.querySelector("button");
+
+temperatureForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (submitTemperature.disabled) return;
+  const target = temperatureForm.elements.target.valueAsNumber;
+  const key = temperatureForm.elements.key;
+  submitTemperature.disabled = true;
+  commandStatus.textContent = "Venter på bekreftelse fra SmartTub …";
+  try {
+    const response = await fetch("/api/spa/temperature", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Highjacken-Key": key.value.trim() },
+      body: JSON.stringify({ targetC: target }),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      commandStatus.textContent = result.message;
+      return;
+    }
+    spaSnapshot = result;
+    displaySpa(spaSnapshot);
+    commandStatus.textContent = "Bekreftet måltemperatur: " + formatTemperature(result.targetC) + ".";
+  } catch {
+    commandStatus.textContent = "Kunne ikke bekrefte endringen. Sjekk måltemperaturen i appen.";
+  } finally {
+    key.value = "";
+    submitTemperature.disabled = false;
+  }
+});
