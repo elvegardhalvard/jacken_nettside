@@ -1,70 +1,66 @@
 "use strict";
 
-const kind = document.querySelector("[data-equipment]").dataset.equipment;
-const endpoint = "/api/spa/" + kind;
-const list = document.querySelector("#equipment-list");
+const endpoint = "/api/spa/jets";
 const status = document.querySelector("#equipment-status");
-const lights = kind === "lights";
+const buttons = document.querySelectorAll(".jet-button");
+const effects = document.querySelectorAll(".jet-effects [data-control]");
 const stateLabels = { ON: "På", OFF: "Av", LOW: "Lav", HIGH: "Høy" };
 let devices = [];
 let online = false;
 let busy = false;
 let pending;
 
+function deviceFor(control) {
+  if (control === "blower") return devices.find((device) => device.type === "BLOWER");
+  const jets = devices.filter((device) => device.type === "JET");
+  return jets[Number(control.slice(3)) - 1];
+}
+
+function active(device) {
+  return device?.state === "LOW" || device?.state === "HIGH" || device?.state === "ON";
+}
+
 function render() {
-  const focused = document.activeElement?.dataset.command;
-  list.replaceChildren();
-  devices.forEach((device, index) => {
-    const row = document.createElement("li");
-    row.className = "equipment-row";
-    const title = document.createElement("h3");
-    title.textContent = (lights ? "Lyssone " : "Jetpumpe ") + (index + 1) + " · " + (stateLabels[device.state] ?? "Ukjent");
-    const options = document.createElement("div");
-    options.className = "equipment-options";
-    const commands = lights ? [["ON", "På"], ["OFF", "Av"]] : [["NEXT", device.state === "OFF" ? "Start" : "Bytt trinn"]];
-    for (const [action, label] of commands) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = label;
-      button.dataset.command = device.id + ":" + action;
-      if (lights) button.setAttribute("aria-pressed", String(action === device.state));
-      button.disabled = !online || busy || pending?.id === device.id || action === device.state;
-      button.addEventListener("click", () => send(device, action));
-      options.append(button);
-    }
-    row.append(title, options);
-    list.append(row);
-  });
-  if (focused) {
-    [...list.querySelectorAll("button")].find((button) => button.dataset.command === focused)?.focus();
+  for (const button of buttons) {
+    const device = deviceFor(button.dataset.control);
+    const waiting = Boolean(pending && pending.id === device?.id);
+    const label = button.dataset.label + " · " + (stateLabels[device?.state] ?? "Utilgjengelig");
+    button.disabled = !online || !device || busy || Boolean(pending);
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    button.setAttribute("aria-pressed", String(active(device)));
+    button.setAttribute("aria-busy", String(waiting));
+  }
+  for (const effect of effects) {
+    effect.dataset.active = String(active(deviceFor(effect.dataset.control)));
   }
 }
 
 function apply(result) {
   devices = result.devices;
-  online = result.online;
+  online = result.online === true;
 }
 
 async function loadEquipment() {
   if (busy) return;
   busy = true;
   try {
-    const response = await fetch(endpoint, { cache: "no-store" });
+    const response = await fetch(endpoint, {cache: "no-store"});
     if (!response.ok) throw new Error("Equipment unavailable");
     apply(await response.json());
     if (pending) {
-      const state = devices.find((device) => device.id === pending.id)?.state;
-      const confirmed = online && state && (lights ? state === pending.action : state !== pending.expected);
-      if (confirmed) {
+      const device = devices.find(({id}) => id === pending.id);
+      if (online && device && device.state !== pending.expected) {
         pending = undefined;
         status.textContent = "Endringen er bekreftet.";
       } else if (Date.now() >= pending.expires) {
         pending = undefined;
-        status.textContent = "Endringen er ennå ikke bekreftet. Sjekk status før du prøver igjen.";
+        status.textContent = "SmartTub har ennå ikke oppdatert pumpestatusen.";
       }
     } else {
-      status.textContent = !online ? "Spabadet er frakoblet." : devices.length ? "" :
-        lights ? "SmartTub rapporterte ingen lyssoner." : "SmartTub rapporterte ingen jetpumper.";
+      status.textContent = !online ? "Spabadet er frakoblet." :
+        !deviceFor("jet1") ? "SmartTub rapporterte ingen jetpumper." :
+        !deviceFor("blower") ? "SmartTub rapporterte ingen separat boblepumpe." : "";
     }
   } catch {
     online = false;
@@ -75,40 +71,44 @@ async function loadEquipment() {
   }
 }
 
-async function send(device, action) {
-  if (busy || pending?.id === device.id) return;
+async function send(control) {
+  const device = deviceFor(control);
+  if (!online || !device || busy || pending) return;
   busy = true;
   status.textContent = "Venter på spabadet …";
   render();
-  let checkAgain = false;
+  let retryRead = false;
   try {
-    const payload = { id: device.id, action, expected: device.state };
+    const payload = {id: device.id, action: "NEXT", expected: device.state};
     const response = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {"Content-Type": "application/json"},
       body: JSON.stringify(payload),
     });
     const result = await response.json();
     if (response.status === 202) {
-      pending = { ...payload, expires: Date.now() + 30000 };
-      status.textContent = "Venter fortsatt på bekreftelse.";
-      checkAgain = true;
+      pending = {id: device.id, expected: device.state, expires: Date.now() + 60000};
+      status.textContent = "Venter på oppdatert pumpestatus …";
+      retryRead = true;
     } else if (response.ok) {
       apply(result);
       status.textContent = "Endringen er bekreftet.";
     } else {
       status.textContent = result.message;
-      if (response.status === 422) checkAgain = true;
+      retryRead = response.status === 422;
     }
   } catch {
-    online = false;
-    status.textContent = "Kunne ikke bekrefte endringen. Sjekk status før du prøver igjen.";
+    status.textContent = "Kunne ikke bekrefte endringen. Henter pumpestatus på nytt …";
+    retryRead = true;
   } finally {
     busy = false;
     render();
-    if (checkAgain) setTimeout(loadEquipment, 2000);
+    if (retryRead) setTimeout(loadEquipment, 2000);
   }
 }
 
+for (const button of buttons) {
+  button.addEventListener("click", () => send(button.dataset.control));
+}
 loadEquipment();
 setInterval(loadEquipment, 15000);

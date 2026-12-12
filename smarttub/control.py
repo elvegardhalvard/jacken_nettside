@@ -104,7 +104,7 @@ async def handle_temperature(request):
 async def equipment_devices(spa, kind):
     if kind == "lights":
         return {str(light.zone): light for light in await spa.get_lights()}
-    return {str(pump.id): pump for pump in await spa.get_pumps() if pump.type.name == "JET"}
+    return {str(pump.id): pump for pump in await spa.get_pumps() if pump.type.name in ("JET", "BLOWER")}
 
 
 def equipment_status(kind, devices):
@@ -114,7 +114,10 @@ def equipment_status(kind, devices):
              "mode": device.mode.name}
             for identifier, device in devices.items()
         ]
-    return [{"id": identifier, "state": device.state.name} for identifier, device in devices.items()]
+    return [
+        {"id": identifier, "state": device.state.name, "type": device.type.name}
+        for identifier, device in devices.items()
+    ]
 
 
 def matches_light(reading, action):
@@ -149,20 +152,15 @@ async def equipment_operation(kind, change=None):
             intensity = 0 if action == "OFF" else device.intensity or 50
             await spa.request("PATCH", f"lights/{device.zone}", {"mode": action, "intensity": intensity})
         else:
-            try:
-                await device.toggle()
-            except RuntimeError as error:
-                if str(error) != "State change not reflected within timeout period":
-                    raise
+            # Send once. Read the dedicated pumps endpoint below for confirmation.
+            await spa.request("POST", f"pumps/{device.id}/toggle")
 
         try:
             devices = await asyncio.wait_for(equipment_devices(spa, kind), timeout=5)
         except (aiohttp.ClientError, asyncio.TimeoutError) as error:
             raise ConfirmationPending from error
         except Exception as error:
-            if kind != "lights":
-                raise
-            # SmartTub already accepted the PATCH. Let the browser read again.
+            # The write completed. Let the browser retry reading status.
             raise ConfirmationPending from error
         readings = equipment_status(kind, devices)
         reading = next((item for item in readings if item["id"] == identifier), None)
