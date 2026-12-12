@@ -35,7 +35,7 @@ WantedBy=multi-user.target
 EOF
 
 sudo tee "$nginx_snippet" >/dev/null <<'EOF'
-location = /api/spa/temperature {
+location ~ ^/api/spa/(temperature|lights|jets)$ {
     client_max_body_size 1k;
     proxy_pass http://127.0.0.1:8765;
     proxy_set_header Host $http_host;
