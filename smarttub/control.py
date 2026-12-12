@@ -189,9 +189,6 @@ async def handle_equipment(request):
     if not isinstance(identifier, str) or action not in allowed or expected not in states:
         return failure(400, "Ugyldig kommando.")
 
-    if kind == "lights" and action in LIGHT_COLORS and identifier != "3":
-        return failure(400, "Fargevalg er satt opp for innvendig lyssone 3.")
-
     lock = request.app["temperature_lock"]
     if lock.locked():
         return failure(409, "En endring pågår allerede.")

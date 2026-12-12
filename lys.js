@@ -13,16 +13,21 @@ function zoneFor(id) {
   return zones.find((zone) => zone.id === id);
 }
 
+function zoneForRole(role) {
+  // The previous controls numbered zones in the order returned by SmartTub.
+  return role === "exterior" ? zones[0] : zones[2] ?? zones[1];
+}
+
 function matches(zone, mode) {
   return mode === "ON" || mode === "OFF" ? zone?.state === mode : zone?.mode === mode;
 }
 
 function render() {
-  const exterior = pending?.id === "1" ? pending.mode : zoneFor("1")?.state;
+  const outsideZone = zoneForRole("exterior");
+  const exterior = pending && pending.id === outsideZone?.id ? pending.mode : outsideZone?.state;
   photo.dataset.exterior = exterior === "ON" ? "on" : "off";
   for (const button of buttons) {
-    const id = button.dataset.zone;
-    const zone = zoneFor(id);
+    const zone = zoneForRole(button.dataset.zone);
     const selected = matches(zone, button.dataset.mode);
     button.disabled = !online || !zone || busy || selected || Boolean(pending);
     button.setAttribute("aria-pressed", String(selected));
@@ -49,7 +54,8 @@ async function refreshLights() {
       feedback.textContent = "Spabadet har ennå ikke bekreftet endringen.";
     } else if (!pending) {
       feedback.textContent = !online ? "Spabadet er frakoblet." :
-        !zoneFor("1") || !zoneFor("3") ? "SmartTub rapporterte ikke begge lyssonene." : "";
+        zones.length === 0 ? "SmartTub rapporterte ingen lyssoner." :
+        zones.length === 1 ? "SmartTub rapporterte bare én lyssone (ID: " + zones[0].id + "). Utelyset kan styres her." : "";
     }
   } catch {
     online = false;
@@ -60,9 +66,10 @@ async function refreshLights() {
   }
 }
 
-async function setLight(id, mode) {
-  const zone = zoneFor(id);
+async function setLight(role, mode) {
+  const zone = zoneForRole(role);
   if (busy || !online || !zone || pending || matches(zone, mode)) return;
+  const {id} = zone;
   busy = true;
   pending = {id, mode, until: Date.now() + 30000};
   feedback.textContent = "Sender lysendringen …";
