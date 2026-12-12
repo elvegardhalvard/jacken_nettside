@@ -1,10 +1,8 @@
-"""Authenticated, same-origin temperature changes for the local Nginx site."""
+"""Same-origin temperature changes for the local Nginx site."""
 
 import asyncio
-import hmac
 import logging
 import math
-import os
 from pathlib import Path
 
 import aiohttp
@@ -61,9 +59,6 @@ async def handle_temperature(request):
     origin = scheme + "://" + request.host if scheme in ("http", "https") else None
     if origin is None or request.headers.get("Origin") != origin:
         return failure(403, "Åpne Kontroller direkte fra Highjacken-nettsiden.")
-    supplied = request.headers.get("X-Highjacken-Key", "").encode()
-    if not hmac.compare_digest(supplied, os.environ["HIGHJACKEN_CONTROL_KEY"].encode()):
-        return failure(401, "Feil kontrollkode.")
     if request.content_type != "application/json":
         return failure(415, "Forespørselen må bruke JSON.")
     try:
