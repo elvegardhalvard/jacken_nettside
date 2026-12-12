@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kontroller | Highjacken på Himmelberget</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="kontroller.js" defer></script>
+</head>
+<body>
+  <header class="hero"><h1>Highjacken på Himmelberget</h1></header>
+  <main>
+    <section class="card controller" aria-labelledby="kontroller">
+      <h2 id="kontroller">Kontroller</h2>
+      <p id="spa-status" role="status">Henter spabadstatus …</p>
+      <dl class="spa-readings">
+        <div><dt>Vanntemperatur</dt><dd id="spa-water">–</dd></div>
+        <div><dt>Måltemperatur</dt><dd id="spa-target">–</dd></div>
+        <div><dt>Varmeelement</dt><dd id="spa-heater">–</dd></div>
+        <div><dt>Vannet sist målt</dt><dd id="spa-measured">–</dd></div>
+      </dl>
+    </section>
+  </main>
+  <nav class="bottom" aria-label="Hovedmeny">
+    <div>
+      <a href="index.html">Vedlikehold</a>
+      <a href="kontroller.html" aria-current="page">Kontroller</a>
+      <a href="informasjon.html">Informasjon</a>
+      <a href="innstillinger.html">Innstillinger</a>
+    </div>
+  </nav>
+</body>
+</html>
