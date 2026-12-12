@@ -2,6 +2,7 @@
 
 const endpoint = "/api/spa/lights";
 const photo = document.querySelector("#spa-photo");
+const interiorGlow = photo.querySelector(".spa-interior");
 const feedback = document.querySelector("#lighting-status");
 const buttons = document.querySelectorAll("button[data-zone]");
 let zones = [];
@@ -49,6 +50,12 @@ function render() {
   const outsideZone = zoneForRole("exterior");
   const exterior = pending && pending.id === outsideZone?.id ? pending.mode : outsideZone?.state;
   photo.dataset.exterior = exterior === "ON" ? "on" : "off";
+  const insideZone = zoneForRole("interior");
+  const insidePending = pending && pending.id === insideZone?.id;
+  const insideOn = insidePending ? pending.mode !== "OFF" : insideZone?.state === "ON";
+  const insideMode = insidePending ? pending.mode : insideZone?.mode;
+  photo.dataset.interior = insideOn ? "on" : "off";
+  interiorGlow.dataset.mode = insideMode === "ON" ? indoorColor() : insideMode ?? "";
   for (const button of buttons) {
     const zone = zoneForRole(button.dataset.zone);
     const mode = button.dataset.mode;

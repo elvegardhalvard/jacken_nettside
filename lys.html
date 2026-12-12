@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lysstyring | Highjacken på Himmelberget</title>
-  <link rel="stylesheet" href="style.css?v=3">
-  <script src="lys.js?v=3" defer></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script src="lys.js?v=4" defer></script>
 </head>
 <body>
   <main class="lighting">
@@ -14,8 +14,10 @@
       <h2 id="lighting-title">Lysstyring</h2>
       <figure class="spa-photo" id="spa-photo">
         <img src="spabad.webp" width="523" height="349" alt="Aspen-spabad sett forfra">
-        <span class="spa-glow spa-glow-left" aria-hidden="true"></span>
-        <span class="spa-glow spa-glow-right" aria-hidden="true"></span>
+        <span class="spa-interior" aria-hidden="true"></span>
+        <svg class="spa-exterior" viewBox="0 0 2048 1366" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M49 266 L469 603 M710 621 L1974 436"/>
+        </svg>
       </figure>
       <p id="lighting-status" role="status">Henter lysstatus …</p>
       <section class="light-section" aria-labelledby="outside-title">

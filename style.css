@@ -174,10 +174,43 @@ input { width: 4.5rem; padding: .45rem; border: 1px solid var(--accent); border-
 .bottom svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .spa-photo { position: relative; width: min(100%, 30rem); margin: 1.2rem auto .5rem; }
 .spa-photo img { display: block; width: 100%; height: auto; filter: drop-shadow(0 .6rem .85rem #020a1c90); }
-.spa-glow { position: absolute; height: 1.4%; border-radius: .4rem; background: #f0fcff; box-shadow: 0 0 .3rem #fff, 0 0 .8rem #8de2ff, 0 0 1.35rem #38bdf8; opacity: 0; transition: opacity .25s; pointer-events: none; }
-.spa-glow-left { left: 10%; top: 52%; width: 13%; }
-.spa-glow-right { left: 36%; top: 52%; width: 51%; }
-.spa-photo[data-exterior="on"] .spa-glow { opacity: 1; }
+.spa-exterior, .spa-interior {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s;
+}
+.spa-exterior {
+  fill: none;
+  stroke: #f9fdff;
+  stroke-width: 18;
+  stroke-linecap: butt;
+  filter: drop-shadow(0 0 .14rem #fff) drop-shadow(0 0 .28rem #e0f5ffb0);
+}
+.spa-photo[data-exterior="on"] .spa-exterior { opacity: 1; }
+.spa-interior {
+  clip-path: polygon(6% 13%, 12% 9%, 30% 7%, 54% 6%, 67% 10%, 85% 15%, 93% 20%, 85% 23%, 70% 26%, 61% 27%, 48% 30%, 34% 32%, 27% 33%, 23% 28%, 17% 24%, 11% 19%);
+  background:
+    radial-gradient(ellipse 27% 13% at 28% 26%, var(--swatch, #e1f3ff), transparent),
+    radial-gradient(ellipse 25% 17% at 52% 25%, var(--swatch, #e1f3ff), transparent),
+    radial-gradient(ellipse 22% 12% at 76% 22%, var(--swatch, #e1f3ff), transparent);
+  mix-blend-mode: multiply;
+}
+.spa-photo[data-interior="on"] .spa-interior { opacity: .8; }
+.spa-interior[data-mode="COLOR_WHEEL"] {
+  background:
+    radial-gradient(ellipse 25% 14% at 22% 25%, #56dfff, transparent),
+    radial-gradient(ellipse 27% 17% at 48% 26%, #ad68ff, transparent),
+    radial-gradient(ellipse 22% 15% at 70% 23%, #ff648c, transparent),
+    radial-gradient(ellipse 16% 10% at 86% 20%, #ffdb72, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spa-photo[data-interior="on"] .spa-interior[data-mode="COLOR_WHEEL"] { animation: spa-colors 12s linear infinite; }
+  @keyframes spa-colors { to { filter: hue-rotate(360deg); } }
+}
 #lighting-status { margin: .6rem 0; color: var(--accent); }
 #lighting-status:empty { display: none; }
 .light-section { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
