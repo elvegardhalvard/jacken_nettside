@@ -3,10 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Highjacken vedlikehold</title>
+  <title>Vedlikehold | Highjacken på Himmelberget</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="maintenance.js" defer></script>
 </head>
 <body>
-  <h1>Highjacken vedlikehold</h1>
-  <p>Innhold kommer snart</p>
+  <header class="hero"><h1>Highjacken på Himmelberget</h1></header>
+  <main>
+    <section class="card" aria-labelledby="intervaller">
+  <h2 id="intervaller">Vedlikeholdsintervaller</h2>
+  <ul id="intervals" class="rows"></ul>
+  <p id="status" role="status"></p>
+  <noscript>Slå på JavaScript for å bruke nedtellingen.</noscript>
+</section>
+  </main>
+  <nav class="bottom" aria-label="Hovedmeny">
+    <div>
+      <a href="index.html" aria-current="page">Vedlikehold</a>
+      <a href="informasjon.html">Informasjon</a>
+      <a href="innstillinger.html">Innstillinger</a>
+    </div>
+  </nav>
 </body>
 </html>
