@@ -13,6 +13,7 @@ const timeFormat = new Intl.DateTimeFormat("nb-NO", {
 });
 const staleAfter = 5 * 60 * 1000;
 let spaSnapshot;
+let pendingTemperature;
 
 function formatTemperature(value) {
   return Number.isFinite(value) ? numberFormat.format(value) + " °C" : "–";
@@ -47,6 +48,7 @@ async function refreshSpa() {
     if (spaSnapshot && Date.parse(snapshot.fetchedAt) < Date.parse(spaSnapshot.fetchedAt)) return;
     spaSnapshot = snapshot;
     displaySpa(spaSnapshot);
+    confirmPendingTemperature(snapshot);
   } catch {
     displaySpa(spaSnapshot, true);
   } finally {
@@ -54,16 +56,30 @@ async function refreshSpa() {
   }
 }
 
-refreshSpa();
-
 const temperatureForm = document.querySelector("#spa-temperature-form");
 const commandStatus = document.querySelector("#spa-command-status");
 const submitTemperature = temperatureForm.querySelector("button");
+
+function showConfirmedTemperature(target) {
+  commandStatus.textContent = "Bekreftet måltemperatur: " + formatTemperature(target) + ".";
+}
+
+function confirmPendingTemperature(snapshot) {
+  if (pendingTemperature && snapshot?.online === true &&
+      snapshot.targetC === pendingTemperature.target &&
+      Date.parse(snapshot.fetchedAt) >= pendingTemperature.requestedAt) {
+    showConfirmedTemperature(snapshot.targetC);
+    pendingTemperature = undefined;
+  }
+}
+
+refreshSpa();
 
 temperatureForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (submitTemperature.disabled) return;
   const target = temperatureForm.elements.target.valueAsNumber;
+  pendingTemperature = undefined;
   submitTemperature.disabled = true;
   commandStatus.textContent = "Venter på bekreftelse fra SmartTub …";
   try {
@@ -77,9 +93,15 @@ temperatureForm.addEventListener("submit", async (event) => {
       commandStatus.textContent = result.message;
       return;
     }
+    if (response.status === 202) {
+      pendingTemperature = { target, requestedAt: Date.parse(result.requestedAt) };
+      commandStatus.textContent = "Endringen er sendt. Venter fortsatt på bekreftelse fra spabadet.";
+      confirmPendingTemperature(spaSnapshot);
+      return;
+    }
     spaSnapshot = result;
     displaySpa(spaSnapshot);
-    commandStatus.textContent = "Bekreftet måltemperatur: " + formatTemperature(result.targetC) + ".";
+    showConfirmedTemperature(result.targetC);
   } catch {
     commandStatus.textContent = "Kunne ikke bekrefte endringen. Sjekk måltemperaturen i appen.";
   } finally {
