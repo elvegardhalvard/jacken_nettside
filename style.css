@@ -174,9 +174,9 @@ input { width: 4.5rem; padding: .45rem; border: 1px solid var(--accent); border-
 .bottom svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .spa-photo { position: relative; width: min(100%, 30rem); margin: 1.2rem auto .5rem; }
 .spa-photo img { display: block; width: 100%; height: auto; filter: drop-shadow(0 .6rem .85rem #020a1c90); }
-.spa-glow { position: absolute; width: 1%; border-radius: .4rem; background: #f0fcff; box-shadow: 0 0 .3rem #fff, 0 0 .8rem #8de2ff, 0 0 1.35rem #38bdf8; opacity: 0; transition: opacity .25s; pointer-events: none; }
-.spa-glow-left { left: 28%; top: 43%; height: 49%; transform: rotate(-1deg); }
-.spa-glow-right { left: 96%; top: 30%; height: 39%; transform: rotate(3deg); }
+.spa-glow { position: absolute; height: 1.4%; border-radius: .4rem; background: #f0fcff; box-shadow: 0 0 .3rem #fff, 0 0 .8rem #8de2ff, 0 0 1.35rem #38bdf8; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.spa-glow-left { left: 10%; top: 52%; width: 13%; }
+.spa-glow-right { left: 36%; top: 52%; width: 51%; }
 .spa-photo[data-exterior="on"] .spa-glow { opacity: 1; }
 #lighting-status { margin: .6rem 0; color: var(--accent); }
 #lighting-status:empty { display: none; }
@@ -184,11 +184,15 @@ input { width: 4.5rem; padding: .45rem; border: 1px solid var(--accent); border-
 .light-section h3 { margin: 0 0 .5rem; }
 .light-switches, .light-colors { display: flex; flex-wrap: wrap; gap: .45rem; }
 .light-colors { margin-top: .65rem; }
-.light-section button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.55rem; padding: .4rem .7rem; border: 1px solid #54779c; border-radius: .65rem; background: var(--navy-raised); }
-.light-switches button { min-width: 4rem; justify-content: center; }
-.light-section button:disabled { cursor: default; opacity: .6; }
-.light-section button[aria-pressed="true"] { background: var(--accent); color: var(--navy-deep); font-weight: 700; }
-.light-colors button::before { content: ""; width: .75rem; height: .75rem; border: 1px solid #ffffff8c; border-radius: 50%; background: var(--swatch); }
+.light-switches button { min-width: 4.5rem; min-height: 2.6rem; padding: .4rem .75rem; border: 1px solid #54779c; border-radius: .65rem; background: var(--navy-deep); color: #c0d2e7; }
+.light-switches button[aria-pressed="true"] { background: var(--accent); color: var(--navy-deep); border-color: var(--accent); font-weight: 800; }
+.light-switches button[aria-pressed="true"]::before { content: "✓"; margin-right: .35rem; }
+.light-section button:disabled { cursor: default; }
+.light-section button:disabled:not([aria-pressed="true"]) { opacity: .55; }
+.light-colors { gap: .55rem; }
+.light-colors button { width: 2.55rem; height: 2.55rem; padding: 0; border: 0; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px #ffffff55; }
+.light-colors button[aria-pressed="true"] { outline: 2px solid #fff; outline-offset: 3px; }
+.light-colors button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 [data-mode="AQUA"] { --swatch: #77e1ff; }
 [data-mode="BLUE"] { --swatch: #2557dc; }
 [data-mode="PURPLE"] { --swatch: #af76ff; }

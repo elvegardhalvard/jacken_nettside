@@ -143,19 +143,26 @@ async def equipment_operation(kind, change=None):
         if kind == "lights" and matches_light(reading, action):
             return {"online": online, "devices": equipment_status(kind, devices)}
 
-        try:
-            if kind == "lights":
-                intensity = 0 if action == "OFF" else device.intensity or 50
-                await device.set_mode(device.LightMode[action], intensity)
-            else:
+        if kind == "lights":
+            # set_mode also polls fullStatus and requires an exact mode/intensity
+            # match. Use the same PATCH, then validate via the lights endpoint.
+            intensity = 0 if action == "OFF" else device.intensity or 50
+            await spa.request("PATCH", f"lights/{device.zone}", {"mode": action, "intensity": intensity})
+        else:
+            try:
                 await device.toggle()
-        except RuntimeError as error:
-            if str(error) != "State change not reflected within timeout period":
-                raise
+            except RuntimeError as error:
+                if str(error) != "State change not reflected within timeout period":
+                    raise
 
         try:
             devices = await asyncio.wait_for(equipment_devices(spa, kind), timeout=5)
         except (aiohttp.ClientError, asyncio.TimeoutError) as error:
+            raise ConfirmationPending from error
+        except Exception as error:
+            if kind != "lights":
+                raise
+            # SmartTub already accepted the PATCH. Let the browser read again.
             raise ConfirmationPending from error
         readings = equipment_status(kind, devices)
         reading = next((item for item in readings if item["id"] == identifier), None)

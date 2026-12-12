@@ -8,6 +8,29 @@ let zones = [];
 let online = false;
 let busy = false;
 let pending;
+const colorKey = "highjacken-indoor-color";
+const colors = new Set([...document.querySelectorAll(".light-colors button")].map((button) => button.dataset.mode));
+let savedColor;
+try {
+  const stored = localStorage.getItem(colorKey);
+  if (colors.has(stored)) savedColor = stored;
+} catch {
+  // A browser without storage still remembers the selection while the page is open.
+}
+
+function rememberColor(mode) {
+  savedColor = mode;
+  try {
+    localStorage.setItem(colorKey, mode);
+  } catch {
+    // The in-memory preference remains available.
+  }
+}
+
+function indoorColor() {
+  const reported = zoneForRole("interior")?.mode;
+  return savedColor ?? (colors.has(reported) ? reported : "AQUA");
+}
 
 function zoneFor(id) {
   return zones.find((zone) => zone.id === id);
@@ -28,8 +51,10 @@ function render() {
   photo.dataset.exterior = exterior === "ON" ? "on" : "off";
   for (const button of buttons) {
     const zone = zoneForRole(button.dataset.zone);
-    const selected = matches(zone, button.dataset.mode);
-    button.disabled = !online || !zone || busy || selected || Boolean(pending);
+    const mode = button.dataset.mode;
+    const isColor = colors.has(mode);
+    const selected = isColor ? Boolean(zone) && indoorColor() === mode : matches(zone, mode);
+    button.disabled = !online || !zone || busy || Boolean(pending) || (!isColor && selected);
     button.setAttribute("aria-pressed", String(selected));
   }
 }
@@ -51,7 +76,7 @@ async function refreshLights() {
       feedback.textContent = "Endringen er bekreftet.";
     } else if (pending && Date.now() >= pending.until) {
       pending = undefined;
-      feedback.textContent = "Spabadet har ennå ikke bekreftet endringen.";
+      feedback.textContent = "SmartTub har ikke oppdatert lysstatusen ennå.";
     } else if (!pending) {
       feedback.textContent = !online ? "Spabadet er frakoblet." :
         zones.length === 0 ? "SmartTub rapporterte ingen lyssoner." :
@@ -68,7 +93,16 @@ async function refreshLights() {
 
 async function setLight(role, mode) {
   const zone = zoneForRole(role);
-  if (busy || !online || !zone || pending || matches(zone, mode)) return;
+  if (busy || !online || !zone || pending) return;
+  if (role === "interior" && mode === "ON") mode = indoorColor();
+  if (role === "interior" && colors.has(mode)) rememberColor(mode);
+  if (role === "interior" && mode === "OFF" && !savedColor && colors.has(zone.mode)) {
+    rememberColor(zone.mode);
+  }
+  if (matches(zone, mode)) {
+    render();
+    return;
+  }
   const {id} = zone;
   busy = true;
   pending = {id, mode, until: Date.now() + 30000};
@@ -82,8 +116,8 @@ async function setLight(role, mode) {
     });
     const result = await response.json();
     if (response.status === 202) {
-      pending.until = Date.now() + 30000;
-      feedback.textContent = "Venter på bekreftelse fra spabadet …";
+      pending.until = Date.now() + 60000;
+      feedback.textContent = "Sendt til SmartTub. Venter på oppdatert lysstatus …";
       setTimeout(refreshLights, 2000);
       return;
     }
