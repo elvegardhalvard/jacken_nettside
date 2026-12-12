@@ -10,25 +10,33 @@
 <body>
   <header class="hero"><h1>Highjacken på Himmelberget</h1></header>
   <main>
-    <section class="card controller" aria-labelledby="kontroller">
+    <section class="card controller temperature-card" aria-labelledby="kontroller">
       <h2 id="kontroller">Kontroller</h2>
       <p id="spa-status" role="status">Henter spabadstatus …</p>
+      <div class="temperature-dial">
+        <div class="dial-face" id="temperature-dial" role="slider" tabindex="0" aria-label="Måltemperatur" aria-disabled="true" aria-valuemin="27" aria-valuemax="40" aria-valuenow="27">
+          <div class="dial-track" aria-hidden="true"></div>
+          <div class="dial-needle" aria-hidden="true"><span></span></div>
+        </div>
+        <div class="dial-readout">
+          <span>Vanntemperatur</span>
+          <strong id="spa-water">–</strong>
+          <span class="dial-target">Mål <strong id="spa-target">–</strong></span>
+        </div>
+      </div>
+      <div class="temperature-steps" aria-label="Juster måltemperatur">
+        <button id="temperature-minus" type="button" aria-label="Senk måltemperaturen med 0,5 grader" disabled>−</button>
+        <button id="temperature-plus" type="button" aria-label="Øk måltemperaturen med 0,5 grader" disabled>+</button>
+      </div>
+      <p id="spa-command-status" role="status"></p>
+      <div class="equipment-links">
+        <a href="lys.html">Lysstyring <span aria-hidden="true">→</span></a>
+        <a href="jetstrommer.html">Jetstrømmer <span aria-hidden="true">→</span></a>
+      </div>
       <dl class="spa-readings">
-        <div><dt>Vanntemperatur</dt><dd id="spa-water">–</dd></div>
-        <div><dt>Måltemperatur</dt><dd id="spa-target">–</dd></div>
         <div><dt>Varmeelement</dt><dd id="spa-heater">–</dd></div>
         <div><dt>Vannet sist målt</dt><dd id="spa-measured">–</dd></div>
       </dl>
-      <form id="spa-temperature-form" method="post" class="spa-temperature">
-        <h3>Endre måltemperatur</h3>
-        <div class="spa-temperature-fields">
-          <label>Temperatur (°C)
-            <input name="target" type="number" step="0.5" max="40" required>
-          </label>
-          <button type="submit">Sett temperatur</button>
-        </div>
-        <p id="spa-command-status" role="status"></p>
-      </form>
     </section>
   </main>
   <nav class="bottom" aria-label="Hovedmeny">
