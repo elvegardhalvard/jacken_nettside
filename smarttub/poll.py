@@ -94,7 +94,9 @@ async def optional_read(spa, path, key):
     try:
         response = await asyncio.wait_for(spa.request("GET", path), timeout=6)
         return response.get(key)
-    except (aiohttp.ClientError, asyncio.TimeoutError, AttributeError, ValueError):
+    except Exception as error:
+        # The supplementary endpoints can fail independently of the main status.
+        print(f"SmartTub: kunne ikke hente {path} ({error.__class__.__name__})", file=sys.stderr)
         return None
 
 
@@ -126,13 +128,16 @@ def write_snapshot(path, snapshot):
 if __name__ == "__main__":
     # The library can log full responses at debug level. Keep logs free of payloads.
     logging.disable(logging.CRITICAL)
+    stage = "henting av status"
     try:
         snapshot, details = asyncio.run(asyncio.wait_for(fetch(), timeout=55))
         path = Path(sys.argv[1])
+        stage = "lagring av status.json"
         write_snapshot(path, snapshot)
+        stage = "lagring av details.json"
         write_snapshot(path.with_name("details.json"), details)
     except Exception as error:
         reason = error.__class__.__name__
         if isinstance(error, aiohttp.ClientResponseError):
             reason += " (HTTP " + str(error.status) + ")"
-        sys.exit("SmartTub-status kunne ikke oppdateres: " + reason)
+        sys.exit(f"SmartTub-status kunne ikke oppdateres under {stage}: {reason}")
