@@ -64,13 +64,12 @@ temperatureForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (submitTemperature.disabled) return;
   const target = temperatureForm.elements.target.valueAsNumber;
-  const key = temperatureForm.elements.key;
   submitTemperature.disabled = true;
   commandStatus.textContent = "Venter på bekreftelse fra SmartTub …";
   try {
     const response = await fetch("/api/spa/temperature", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Highjacken-Key": key.value.trim() },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetC: target }),
     });
     const result = await response.json();
@@ -84,7 +83,6 @@ temperatureForm.addEventListener("submit", async (event) => {
   } catch {
     commandStatus.textContent = "Kunne ikke bekrefte endringen. Sjekk måltemperaturen i appen.";
   } finally {
-    key.value = "";
     submitTemperature.disabled = false;
   }
 });
