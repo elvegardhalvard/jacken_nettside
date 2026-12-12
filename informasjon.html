@@ -5,16 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Informasjon | Highjacken på Himmelberget</title>
   <link rel="stylesheet" href="style.css">
+  <script src="spa-status.js" defer></script>
 </head>
 <body>
-  <header class="hero"><h1>Highjacken på Himmelberget</h1></header>
   <main>
     <section class="card" aria-labelledby="info">
-  <h2 id="info">Informasjon</h2>
+  <h2 id="info">Oppslag</h2>
   <ul class="rows">
     <li><a class="manual" href="https://www.sundance.no/wp-content/uploads/2024/12/880-Brukermanual-2024.pdf">Brukermanual <span>PDF</span></a></li>
   </ul>
 </section>
+    <section class="card spa-details" aria-labelledby="status-title">
+      <h2 id="status-title">Status</h2>
+      <p id="spa-details-message" role="status">Henter status fra spabadet …</p>
+      <dl id="spa-details" class="status-fields"></dl>
+    </section>
   </main>
   <nav class="bottom" aria-label="Hovedmeny">
     <div>
