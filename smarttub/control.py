@@ -3,13 +3,12 @@
 import asyncio
 from datetime import datetime, timezone
 import logging
-import math
 from pathlib import Path
 
 import aiohttp
 from aiohttp import web
 
-from poll import connect_spa, snapshot_from, write_snapshot
+from poll import connect_spa, snapshot_from, temperature_limits, write_snapshot
 
 
 class ControlRejected(Exception):
@@ -20,22 +19,6 @@ class ConfirmationPending(Exception):
     pass
 
 
-def temperature_limits(status):
-    prefix = {"LOW": "low", "HIGH": "high"}.get(status.get("tempRange"))
-    if prefix is None:
-        raise ControlRejected("Badets temperaturmodus er ukjent.")
-    limits = [status.get(prefix + "Range" + edge + "Temp") for edge in ("Low", "High")]
-    if any(type(value) not in (int, float) or not math.isfinite(value) for value in limits):
-        raise ControlRejected("Badets temperaturgrenser er utilgjengelige.")
-    low_f, high_f = limits
-    # These SmartTub limit fields use Fahrenheit even for a Celsius display.
-    low_c = math.ceil((low_f - 32) * 10 / 9) / 2
-    high_c = min(40, math.floor((high_f - 32) * 10 / 9) / 2)
-    if low_c > high_c:
-        raise ControlRejected("Badets temperaturgrenser er ugyldige.")
-    return low_c, high_c
-
-
 async def change_target(target):
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=18)) as session:
         spa = await connect_spa(session)
@@ -44,7 +27,10 @@ async def change_target(target):
             raise ControlRejected("Badet er frakoblet. Ingen endring ble sendt.")
         if before.get("displayTemperatureFormat") != "CELSIUS":
             raise ControlRejected("Temperaturstyring krever Celsius på spaets display.")
-        low, high = temperature_limits(before)
+        try:
+            low, high = temperature_limits(before)
+        except ValueError as error:
+            raise ControlRejected(str(error)) from error
         if not low <= target <= high:
             raise ControlRejected(f"Velg en temperatur mellom {low:g} og {high:g} °C.")
         if before.get("setTemperature") == target:
@@ -72,10 +58,14 @@ def failure(status, message):
     return web.json_response({"message": message}, status=status)
 
 
-async def handle_temperature(request):
+def same_origin(request):
     scheme = request.headers.get("X-Forwarded-Proto")
     origin = scheme + "://" + request.host if scheme in ("http", "https") else None
-    if origin is None or request.headers.get("Origin") != origin:
+    return origin is not None and request.headers.get("Origin") == origin
+
+
+async def handle_temperature(request):
+    if not same_origin(request):
         return failure(403, "Åpne Kontroller direkte fra Highjacken-nettsiden.")
     if request.content_type != "application/json":
         return failure(415, "Forespørselen må bruke JSON.")
@@ -108,6 +98,98 @@ async def handle_temperature(request):
         return web.json_response(snapshot)
 
 
+async def equipment_devices(spa, kind):
+    if kind == "lights":
+        return {str(light.zone): light for light in await spa.get_lights()}
+    return {str(pump.id): pump for pump in await spa.get_pumps() if pump.type.name == "JET"}
+
+
+def equipment_status(kind, devices):
+    return [
+        {"id": identifier, "state": ("OFF" if device.mode.name == "OFF" else "ON")
+         if kind == "lights" else device.state.name}
+        for identifier, device in devices.items()
+    ]
+
+
+async def equipment_operation(kind, change=None):
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)) as session:
+        spa = await connect_spa(session)
+        status = (await spa.get_status()).properties
+        online = status.get("online") is True
+        devices = await equipment_devices(spa, kind)
+        if change is None:
+            return {"online": online, "devices": equipment_status(kind, devices)}
+
+        identifier, action, expected = change
+        if not online:
+            raise ControlRejected("Spabadet er frakoblet.")
+        device = devices.get(identifier)
+        if device is None:
+            raise ControlRejected("Fant ikke denne enheten på spabadet.")
+        current = equipment_status(kind, {identifier: device})[0]["state"]
+        if current != expected:
+            raise ControlRejected("Statusen har endret seg. Sjekk enheten og prøv igjen.")
+        if current == action:
+            return {"online": online, "devices": equipment_status(kind, devices)}
+
+        try:
+            if kind == "lights":
+                await device.set_mode(device.LightMode[action], 0 if action == "OFF" else 50)
+            else:
+                await device.toggle()
+        except RuntimeError as error:
+            if str(error) != "State change not reflected within timeout period":
+                raise
+
+        try:
+            devices = await asyncio.wait_for(equipment_devices(spa, kind), timeout=5)
+        except (aiohttp.ClientError, asyncio.TimeoutError) as error:
+            raise ConfirmationPending from error
+        readings = equipment_status(kind, devices)
+        state = next((item["state"] for item in readings if item["id"] == identifier), None)
+        if state is None or (state != action if kind == "lights" else state == expected):
+            raise ConfirmationPending
+        return {"online": online, "devices": readings}
+
+
+async def handle_equipment(request):
+    kind = request.match_info["kind"]
+    if request.method == "GET":
+        try:
+            return web.json_response(await asyncio.wait_for(equipment_operation(kind), timeout=40))
+        except Exception:
+            return failure(502, "SmartTub kunne ikke lese status for utstyret.")
+
+    if not same_origin(request):
+        return failure(403, "Åpne styringen fra Highjacken-nettsiden.")
+    if request.content_type != "application/json":
+        return failure(415, "Forespørselen må bruke JSON.")
+    try:
+        payload = await request.json()
+        identifier, action, expected = (payload[key] for key in ("id", "action", "expected"))
+    except (ValueError, TypeError, KeyError):
+        return failure(400, "Ugyldig kommando.")
+    allowed = ("ON", "OFF") if kind == "lights" else ("NEXT",)
+    states = ("ON", "OFF") if kind == "lights" else ("OFF", "LOW", "HIGH")
+    if not isinstance(identifier, str) or action not in allowed or expected not in states:
+        return failure(400, "Ugyldig kommando.")
+
+    lock = request.app["temperature_lock"]
+    if lock.locked():
+        return failure(409, "En endring pågår allerede.")
+    async with lock:
+        try:
+            result = await asyncio.wait_for(equipment_operation(kind, (identifier, action, expected)), timeout=50)
+        except ControlRejected as error:
+            return failure(422, str(error))
+        except (ConfirmationPending, asyncio.TimeoutError):
+            return web.json_response({"pending": True}, status=202)
+        except Exception:
+            return failure(502, "Kunne ikke bekrefte endringen. Sjekk status før du prøver igjen.")
+        return web.json_response(result)
+
+
 if __name__ == "__main__":
     logging.disable(logging.CRITICAL)
     app = web.Application(client_max_size=1024)
@@ -116,4 +198,6 @@ if __name__ == "__main__":
 
     app.on_startup.append(initialize)
     app.router.add_post("/api/spa/temperature", handle_temperature)
+    app.router.add_get("/api/spa/{kind:lights|jets}", handle_equipment)
+    app.router.add_post("/api/spa/{kind:lights|jets}", handle_equipment)
     web.run_app(app, host="127.0.0.1", port=8765, access_log=None, print=None)
