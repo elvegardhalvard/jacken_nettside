@@ -1,0 +1,77 @@
+"""Fetch a limited, read-only SmartTub snapshot for Nginx."""
+
+import asyncio
+from datetime import datetime, timezone
+import json
+import logging
+import math
+import os
+from pathlib import Path
+import sys
+from tempfile import NamedTemporaryFile
+
+import aiohttp
+from smarttub import SmartTub
+
+
+def celsius(value, unit):
+    if type(value) not in (int, float) or not math.isfinite(value):
+        return None
+    if unit == "CELSIUS":
+        return value
+    if unit == "FAHRENHEIT":
+        return round((value - 32) * 5 / 9, 1)
+    return None
+
+
+def snapshot_from(status):
+    water = status.get("water") or {}
+    unit = status.get("displayTemperatureFormat")
+    return {
+        "waterC": celsius(water.get("temperature"), unit),
+        "targetC": celsius(status.get("setTemperature"), unit),
+        "heater": status.get("heater"),
+        "online": status.get("online"),
+        "waterMeasuredAt": water.get("temperatureLastUpdated"),
+        "fetchedAt": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+async def fetch():
+    timeout = aiohttp.ClientTimeout(total=25)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        client = SmartTub(session)
+        await client.login(os.environ["SMARTTUB_EMAIL"], os.environ["SMARTTUB_PASSWORD"])
+        account = await client.get_account()
+        spas = await account.get_spas()
+        if len(spas) != 1:
+            raise ValueError("SmartTub-kontoen må ha nøyaktig ett registrert bad.")
+        status = await spas[0].get_status()
+        return snapshot_from(status.properties)
+
+
+def write_snapshot(path, snapshot):
+    temp_path = None
+    try:
+        with NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as file:
+            temp_path = Path(file.name)
+            json.dump(snapshot, file, allow_nan=False)
+            file.write("\n")
+        temp_path.chmod(0o644)
+        temp_path.replace(path)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    # The library can log full responses at debug level. Keep logs free of payloads.
+    logging.disable(logging.CRITICAL)
+    try:
+        snapshot = asyncio.run(asyncio.wait_for(fetch(), timeout=55))
+        write_snapshot(Path(sys.argv[1]), snapshot)
+    except Exception as error:
+        reason = error.__class__.__name__
+        if isinstance(error, aiohttp.ClientResponseError):
+            reason += " (HTTP " + str(error.status) + ")"
+        sys.exit("SmartTub-status kunne ikke oppdateres: " + reason)
