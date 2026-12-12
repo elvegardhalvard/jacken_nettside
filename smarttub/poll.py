@@ -37,16 +37,21 @@ def snapshot_from(status):
     }
 
 
+async def connect_spa(session):
+    client = SmartTub(session)
+    await client.login(os.environ["SMARTTUB_EMAIL"], os.environ["SMARTTUB_PASSWORD"])
+    account = await client.get_account()
+    spas = await account.get_spas()
+    if len(spas) != 1:
+        raise RuntimeError("SmartTub-kontoen må ha nøyaktig ett registrert bad.")
+    return spas[0]
+
+
 async def fetch():
     timeout = aiohttp.ClientTimeout(total=25)
     async with aiohttp.ClientSession(timeout=timeout) as session:
-        client = SmartTub(session)
-        await client.login(os.environ["SMARTTUB_EMAIL"], os.environ["SMARTTUB_PASSWORD"])
-        account = await client.get_account()
-        spas = await account.get_spas()
-        if len(spas) != 1:
-            raise ValueError("SmartTub-kontoen må ha nøyaktig ett registrert bad.")
-        status = await spas[0].get_status()
+        spa = await connect_spa(session)
+        status = await spa.get_status()
         return snapshot_from(status.properties)
 
 
