@@ -1,6 +1,7 @@
 """Same-origin temperature changes for the local Nginx site."""
 
 import asyncio
+from datetime import datetime, timezone
 import logging
 import math
 from pathlib import Path
@@ -12,6 +13,10 @@ from poll import connect_spa, snapshot_from, write_snapshot
 
 
 class ControlRejected(Exception):
+    pass
+
+
+class ConfirmationPending(Exception):
     pass
 
 
@@ -42,12 +47,25 @@ async def change_target(target):
         low, high = temperature_limits(before)
         if not low <= target <= high:
             raise ControlRejected(f"Velg en temperatur mellom {low:g} og {high:g} °C.")
-        if before.get("setTemperature") != target:
+        if before.get("setTemperature") == target:
+            return snapshot_from(before)
+        try:
             await spa.set_temperature(target)
-        after = (await spa.get_status()).properties
-        if after.get("online") is not True or after.get("setTemperature") != target:
-            raise RuntimeError("SmartTub confirmed no matching temperature")
-        return snapshot_from(after)
+        except RuntimeError as error:
+            # This library timeout follows a successful PATCH.
+            if str(error) != "State change not reflected within timeout period":
+                raise
+
+        try:
+            for attempt in range(4):
+                if attempt:
+                    await asyncio.sleep(2)
+                after = (await asyncio.wait_for(spa.get_status(), timeout=3)).properties
+                if after.get("online") is True and after.get("setTemperature") == target:
+                    return snapshot_from(after)
+        except (aiohttp.ClientError, asyncio.TimeoutError) as error:
+            raise ConfirmationPending from error
+        raise ConfirmationPending
 
 
 def failure(status, message):
@@ -72,8 +90,13 @@ async def handle_temperature(request):
     if lock.locked():
         return failure(409, "En temperaturendring pågår allerede.")
     async with lock:
+        requested_at = datetime.now(timezone.utc).isoformat()
         try:
             snapshot = await asyncio.wait_for(change_target(target), timeout=50)
+        except ConfirmationPending:
+            return web.json_response(
+                {"pending": True, "requestedAt": requested_at}, status=202,
+            )
         except ControlRejected as error:
             return failure(422, str(error))
         except Exception:
