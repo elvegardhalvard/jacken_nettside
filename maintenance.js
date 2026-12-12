@@ -56,16 +56,23 @@ function makeRow({ id, name, max }) {
   const row = document.createElement("li");
   row.className = "interval";
   row.innerHTML = `
-    <span class="interval-name"></span>
-    <span class="counter"><strong></strong> dager</span>
-    <div class="actions">
+    <button class="interval-toggle" type="button" aria-expanded="false">
+      <span class="interval-name"></span>
+      <span class="counter"><strong></strong> dager</span>
+      <span class="chevron" aria-hidden="true"></span>
+    </button>
+    <div class="actions" hidden>
       <button type="button">Nullstill</button>
       <button type="button">Rediger</button>
     </div>`;
   row.querySelector(".interval-name").textContent = name;
   const counter = row.querySelector(".counter");
   const number = counter.querySelector("strong");
-  const [reset, edit] = row.querySelectorAll("button");
+  const toggle = row.querySelector(".interval-toggle");
+  const actions = row.querySelector(".actions");
+  const [reset, edit] = actions.querySelectorAll("button");
+  actions.id = id + "-actions";
+  toggle.setAttribute("aria-controls", actions.id);
   reset.setAttribute("aria-label", "Nullstill " + name);
   edit.setAttribute("aria-label", "Rediger " + name);
 
@@ -77,7 +84,13 @@ function makeRow({ id, name, max }) {
   input.required = true;
   input.hidden = true;
   input.setAttribute("aria-label", name + ", dager (0–" + max + ")");
-  counter.before(input);
+  edit.before(input);
+
+  toggle.addEventListener("click", () => {
+    if (!actions.hidden) closeEditor();
+    actions.hidden = !actions.hidden;
+    toggle.setAttribute("aria-expanded", String(!actions.hidden));
+  });
 
   function refresh() {
     const days = remaining(deadlines[id], max);
@@ -87,7 +100,6 @@ function makeRow({ id, name, max }) {
 
   function closeEditor() {
     input.hidden = true;
-    counter.hidden = false;
     edit.textContent = "Rediger";
     edit.setAttribute("aria-label", "Rediger " + name);
     refresh();
@@ -106,7 +118,6 @@ function makeRow({ id, name, max }) {
       return;
     }
     input.value = String(remaining(deadlines[id], max));
-    counter.hidden = true;
     input.hidden = false;
     edit.textContent = "Lagre";
     edit.setAttribute("aria-label", "Lagre " + name);
