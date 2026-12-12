@@ -234,10 +234,11 @@ input { width: 4.5rem; padding: .45rem; border: 1px solid var(--accent); border-
 [data-mode="GREEN"] { --swatch: #52dd92; }
 [data-mode="COLOR_WHEEL"] { --swatch: conic-gradient(#ff5268, #ffdf63, #52dd92, #77e1ff, #af76ff, #ff5268); }
 
+.jets-page { width: min(100% - 1rem, 46rem); }
 .jets-map {
   --jet-button-size: clamp(2.1rem, 10vw, 3.15rem);
   position: relative;
-  width: min(100%, 32rem);
+  width: min(100%, 36rem);
   margin: .85rem auto 1rem;
   padding-inline: calc(var(--jet-button-size) + .14rem);
 }
@@ -269,15 +270,15 @@ input { width: 4.5rem; padding: .45rem; border: 1px solid var(--accent); border-
 .jet-button[aria-pressed="true"] { background: var(--jet-color); color: var(--navy-deep); box-shadow: 0 0 .9rem var(--jet-color); }
 .jet-button[aria-busy="true"] { border-style: dashed; }
 .jet-button:disabled:not([aria-pressed="true"]):not([aria-busy="true"]) { opacity: .55; cursor: default; }
-.jet-effect, .bubble-effect { opacity: 0; transition: opacity .25s; stroke: var(--jet-color); stroke-width: 4; stroke-linecap: round; fill: none; }
-.jet-effect { stroke-dasharray: 9 12; }
-.bubble-effect { stroke-width: 3; }
-.jet-effects [data-active="true"] { opacity: .9; }
+.jet-effect, .bubble-effect { opacity: 0; transition: opacity .25s; stroke: #087ac9; stroke-width: 7; stroke-linecap: round; fill: none; }
+.jet-effect { stroke-dasharray: 14 13; filter: drop-shadow(0 0 3px #77dcff); }
+.bubble-effect { stroke-width: 5; fill: #77dcff59; filter: drop-shadow(0 0 3px #b7f0ff); }
+.jet-effects [data-active="true"] { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .jet-effect[data-active="true"] { animation: jet-flow .8s linear infinite; }
   .bubble-effect[data-active="true"] circle { animation: jet-bubbles 1.8s ease-out infinite; }
   .bubble-effect[data-active="true"] circle:nth-child(even) { animation-delay: -.85s; }
-  @keyframes jet-flow { to { stroke-dashoffset: -21; } }
-  @keyframes jet-bubbles { from { transform: translateY(10px); opacity: .18; } 45% { opacity: 1; } to { transform: translateY(-14px); opacity: .15; } }
+  @keyframes jet-flow { to { stroke-dashoffset: -27; } }
+  @keyframes jet-bubbles { from { transform: translateY(17px); opacity: .35; } 45% { opacity: 1; } to { transform: translateY(-24px); opacity: .25; } }
 }
 #equipment-status:empty { display: none; }
