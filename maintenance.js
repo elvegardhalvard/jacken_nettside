@@ -1,0 +1,143 @@
+"use strict";
+
+const intervals = [
+  { id: "inner-change", name: "Indre filter bytte", max: 90 },
+  { id: "outer-clean", name: "Ytre filter rens", max: 30 },
+  { id: "outer-change", name: "Ytre filter bytte", max: 365 },
+  { id: "uv-change", name: "UV-lampe bytte", max: 365 },
+];
+const storageKey = "highjacken-maintenance-v1";
+const dateFormat = new Intl.DateTimeFormat("nb-NO", {
+  timeZone: "Europe/Oslo", year: "numeric", month: "numeric", day: "numeric",
+});
+const list = document.querySelector("#intervals");
+const status = document.querySelector("#status");
+
+function calendarDay(date = new Date()) {
+  const parts = Object.fromEntries(dateFormat.formatToParts(date).map(({ type, value }) => [type, value]));
+  return Date.UTC(parts.year, parts.month - 1, parts.day) / 86400000;
+}
+
+function load() {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function remaining(due, max, today = calendarDay()) {
+  return Math.min(max, Math.max(0, due - today));
+}
+
+let deadlines = load();
+for (const { id, max } of intervals) {
+  if (!Number.isInteger(deadlines[id])) deadlines[id] = calendarDay() + max;
+}
+save();
+
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(deadlines));
+    status.textContent = "";
+  } catch {
+    status.textContent = "Nettleseren kunne ikke lagre endringene.";
+  }
+}
+
+function updateDeadline(id, days) {
+  deadlines = { ...deadlines, ...load(), [id]: calendarDay() + days };
+  save();
+}
+
+function makeRow({ id, name, max }) {
+  const row = document.createElement("li");
+  row.className = "interval";
+  row.innerHTML = `
+    <span class="interval-name"></span>
+    <span class="counter"><strong></strong> dager</span>
+    <div class="actions">
+      <button type="button">Nullstill</button>
+      <button type="button">Rediger</button>
+    </div>`;
+  row.querySelector(".interval-name").textContent = name;
+  const counter = row.querySelector(".counter");
+  const number = counter.querySelector("strong");
+  const [reset, edit] = row.querySelectorAll("button");
+  reset.setAttribute("aria-label", "Nullstill " + name);
+  edit.setAttribute("aria-label", "Rediger " + name);
+
+  const input = document.createElement("input");
+  input.type = "number";
+  input.min = "0";
+  input.max = String(max);
+  input.step = "1";
+  input.required = true;
+  input.hidden = true;
+  input.setAttribute("aria-label", name + ", dager (0–" + max + ")");
+  counter.before(input);
+
+  function refresh() {
+    const days = remaining(deadlines[id], max);
+    number.textContent = String(days);
+    counter.dataset.due = String(days === 0);
+  }
+
+  function closeEditor() {
+    input.hidden = true;
+    counter.hidden = false;
+    edit.textContent = "Rediger";
+    edit.setAttribute("aria-label", "Rediger " + name);
+    refresh();
+  }
+
+  function commit() {
+    if (!input.reportValidity()) return;
+    updateDeadline(id, input.valueAsNumber);
+    closeEditor();
+    edit.focus();
+  }
+
+  edit.addEventListener("click", () => {
+    if (!input.hidden) {
+      commit();
+      return;
+    }
+    input.value = String(remaining(deadlines[id], max));
+    counter.hidden = true;
+    input.hidden = false;
+    edit.textContent = "Lagre";
+    edit.setAttribute("aria-label", "Lagre " + name);
+    input.focus();
+    input.select();
+  });
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") commit();
+    if (event.key === "Escape") {
+      closeEditor();
+      edit.focus();
+    }
+  });
+
+  reset.addEventListener("click", () => {
+    updateDeadline(id, max);
+    closeEditor();
+  });
+
+  refresh();
+  list.append(row);
+  return refresh;
+}
+
+const refreshers = intervals.map(makeRow);
+function refreshAll() {
+  refreshers.forEach((refresh) => refresh());
+}
+setInterval(refreshAll, 15000);
+document.addEventListener("visibilitychange", refreshAll);
+window.addEventListener("storage", (event) => {
+  if (event.key !== storageKey) return;
+  deadlines = { ...deadlines, ...load() };
+  refreshAll();
+});
