@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lysstyring | Highjacken på Himmelberget</title>
-  <link rel="stylesheet" href="style.css?v=4">
-  <script src="lys.js?v=4" defer></script>
+  <link rel="stylesheet" href="style.css?v=status-refresh">
+  <script src="lys.js?v=status-refresh" defer></script>
 </head>
 <body>
   <main class="lighting">
@@ -19,7 +19,10 @@
           <path d="M49 266 L469 603 M710 621 L1974 436"/>
         </svg>
       </figure>
-      <p id="lighting-status" role="status">Henter lysstatus …</p>
+      <div class="spa-status-toolbar">
+        <button id="refresh-spa-status" type="button">Hent status</button>
+        <p id="lighting-status" role="status">Henter lysstatus …</p>
+      </div>
       <section class="light-section" aria-labelledby="outside-title">
         <h3 id="outside-title">Utvendig lys</h3>
         <div class="light-switches" role="group" aria-labelledby="outside-title">

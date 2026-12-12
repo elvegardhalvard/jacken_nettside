@@ -7,6 +7,7 @@ const feedback = document.querySelector("#lighting-status");
 const buttons = document.querySelectorAll("button[data-zone]");
 let zones = [];
 let online = false;
+const refreshButton = document.querySelector("#refresh-spa-status");
 let busy = false;
 let pending;
 const colorKey = "highjacken-indoor-color";
@@ -47,6 +48,7 @@ function matches(zone, mode) {
 }
 
 function render() {
+  refreshButton.disabled = busy;
   const outsideZone = zoneForRole("exterior");
   const exterior = pending && pending.id === outsideZone?.id ? pending.mode : outsideZone?.state;
   photo.dataset.exterior = exterior === "ON" ? "on" : "off";
@@ -71,9 +73,11 @@ function apply(data) {
   online = data.online === true;
 }
 
-async function refreshLights() {
+async function refreshLights(manual = false) {
   if (busy) return;
   busy = true;
+  refreshButton.disabled = true;
+  if (manual) feedback.textContent = "Henter status …";
   try {
     const response = await fetch(endpoint, {cache: "no-store"});
     if (!response.ok) throw new Error("Lights unavailable");
@@ -87,7 +91,8 @@ async function refreshLights() {
     } else if (!pending) {
       feedback.textContent = !online ? "Spabadet er frakoblet." :
         zones.length === 0 ? "SmartTub rapporterte ingen lyssoner." :
-        zones.length === 1 ? "SmartTub rapporterte bare én lyssone (ID: " + zones[0].id + "). Utelyset kan styres her." : "";
+        zones.length === 1 ? "SmartTub rapporterte bare én lyssone (ID: " + zones[0].id + "). Utelyset kan styres her." :
+        manual ? "Status er oppdatert." : "";
     }
   } catch {
     online = false;
@@ -148,5 +153,6 @@ for (const button of buttons) {
   button.addEventListener("click", () => setLight(button.dataset.zone, button.dataset.mode));
 }
 
+refreshButton.addEventListener("click", () => refreshLights(true));
 refreshLights();
 setInterval(refreshLights, 15000);

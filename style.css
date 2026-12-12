@@ -270,9 +270,9 @@ input { width: 4.5rem; padding: .45rem; border: 1px solid var(--accent); border-
 .jet-button[aria-pressed="true"] { background: var(--jet-color); color: var(--navy-deep); box-shadow: 0 0 .9rem var(--jet-color); }
 .jet-button[aria-busy="true"] { border-style: dashed; }
 .jet-button:disabled:not([aria-pressed="true"]):not([aria-busy="true"]) { opacity: .55; cursor: default; }
-.jet-effect, .bubble-effect { opacity: 0; transition: opacity .25s; stroke: #087ac9; stroke-width: 7; stroke-linecap: round; fill: none; }
-.jet-effect { stroke-dasharray: 14 13; filter: drop-shadow(0 0 3px #77dcff); }
-.bubble-effect { stroke-width: 5; fill: #77dcff59; filter: drop-shadow(0 0 3px #b7f0ff); }
+.jet-effect, .bubble-effect { opacity: 0; transition: opacity .25s; stroke: #cb163c; stroke-width: 7; stroke-linecap: round; fill: none; }
+.jet-effect { stroke-dasharray: 14 13; filter: drop-shadow(0 0 3px #ff7594); }
+.bubble-effect { stroke-width: 5; fill: #ff658362; filter: drop-shadow(0 0 3px #ff9cb1); }
 .jet-effects [data-active="true"] { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .jet-effect[data-active="true"] { animation: jet-flow .8s linear infinite; }
@@ -282,3 +282,8 @@ input { width: 4.5rem; padding: .45rem; border: 1px solid var(--accent); border-
   @keyframes jet-bubbles { from { transform: translateY(17px); opacity: .35; } 45% { opacity: 1; } to { transform: translateY(-24px); opacity: .25; } }
 }
 #equipment-status:empty { display: none; }
+
+.spa-status-toolbar { display: flex; align-items: center; gap: .45rem .75rem; flex-wrap: wrap; margin: .65rem 0; }
+.spa-status-toolbar p { margin: 0; }
+.spa-status-toolbar button { min-height: 2.5rem; padding: .35rem .7rem; border: 1px solid #54779c; border-radius: .6rem; background: var(--navy-raised); color: var(--accent); }
+.spa-status-toolbar button:disabled { opacity: .6; cursor: wait; }

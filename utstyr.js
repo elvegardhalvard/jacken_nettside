@@ -7,6 +7,7 @@ const effects = document.querySelectorAll(".jet-effects [data-control]");
 const stateLabels = { ON: "På", OFF: "Av", LOW: "Lav", HIGH: "Høy" };
 let devices = [];
 let online = false;
+const refreshButton = document.querySelector("#refresh-spa-status");
 let busy = false;
 let pending;
 
@@ -21,6 +22,7 @@ function active(device) {
 }
 
 function render() {
+  refreshButton.disabled = busy;
   for (const button of buttons) {
     const device = deviceFor(button.dataset.control);
     const waiting = Boolean(pending && pending.id === device?.id);
@@ -41,9 +43,11 @@ function apply(result) {
   online = result.online === true;
 }
 
-async function loadEquipment() {
+async function loadEquipment(manual = false) {
   if (busy) return;
   busy = true;
+  refreshButton.disabled = true;
+  if (manual) status.textContent = "Henter status …";
   try {
     const response = await fetch(endpoint, {cache: "no-store"});
     if (!response.ok) throw new Error("Equipment unavailable");
@@ -60,7 +64,8 @@ async function loadEquipment() {
     } else {
       status.textContent = !online ? "Spabadet er frakoblet." :
         !deviceFor("jet1") ? "SmartTub rapporterte ingen jetpumper." :
-        !deviceFor("blower") ? "SmartTub rapporterte ingen separat boblepumpe." : "";
+        !deviceFor("blower") ? "SmartTub rapporterte ingen separat boblepumpe." :
+        manual ? "Status er oppdatert." : "";
     }
   } catch {
     online = false;
@@ -110,5 +115,6 @@ async function send(control) {
 for (const button of buttons) {
   button.addEventListener("click", () => send(button.dataset.control));
 }
+refreshButton.addEventListener("click", () => loadEquipment(true));
 loadEquipment();
 setInterval(loadEquipment, 15000);

@@ -4,14 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jetstrømmer | Highjacken på Himmelberget</title>
-  <link rel="stylesheet" href="style.css?v=jets2">
-  <script src="utstyr.js?v=jets" defer></script>
+  <link rel="stylesheet" href="style.css?v=status-refresh">
+  <script src="utstyr.js?v=status-refresh" defer></script>
 </head>
 <body>
   <main class="jets-page" aria-labelledby="equipment-title">
     <a class="equipment-back" href="index.html">← Kontroller</a>
     <h2 id="equipment-title">Jetstrømmer</h2>
-    <p id="equipment-status" role="status">Henter jetpumper …</p>
+    <div class="spa-status-toolbar">
+      <button id="refresh-spa-status" type="button">Hent status</button>
+      <p id="equipment-status" role="status">Henter jetpumper …</p>
+    </div>
     <figure class="jets-map" id="jets-map">
       <div class="jets-image">
         <img src="spabad-ovenfra.webp" width="427" height="526" alt="Aspen-spabad sett ovenfra">
