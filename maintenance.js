@@ -1,10 +1,10 @@
 "use strict";
 
 const intervals = [
-  { id: "inner-change", name: "Indre filter bytte", max: 90 },
-  { id: "outer-clean", name: "Ytre filter rens", max: 30 },
-  { id: "outer-change", name: "Ytre filter bytte", max: 365 },
-  { id: "uv-change", name: "UV-lampe bytte", max: 365 },
+  { id: "inner-change", name: "Indre filter bytte", max: 90, alert: "Indre filter må byttes" },
+  { id: "outer-clean", name: "Ytre filter rens", max: 30, alert: "Ytre filter må renses" },
+  { id: "outer-change", name: "Ytre filter bytte", max: 365, alert: "Ytre filter må byttes" },
+  { id: "uv-change", name: "UV-lampe bytte", max: 365, alert: "UV-lampe må byttes" },
 ];
 const storageKey = "highjacken-maintenance-v1";
 const dateFormat = new Intl.DateTimeFormat("nb-NO", {
@@ -12,6 +12,7 @@ const dateFormat = new Intl.DateTimeFormat("nb-NO", {
 });
 const list = document.querySelector("#intervals");
 const status = document.querySelector("#status");
+const alerts = document.querySelector("#maintenance-alerts");
 
 function calendarDay(date = new Date()) {
   const parts = Object.fromEntries(dateFormat.formatToParts(date).map(({ type, value }) => [type, value]));
@@ -48,6 +49,7 @@ function save() {
 function updateDeadline(id, days) {
   deadlines = { ...deadlines, ...load(), [id]: calendarDay() + days };
   save();
+  refreshAlerts();
 }
 
 function makeRow({ id, name, max }) {
@@ -130,10 +132,39 @@ function makeRow({ id, name, max }) {
   return refresh;
 }
 
+let renderedAlerts;
+function refreshAlerts() {
+  if (!alerts) return;
+  const today = calendarDay();
+  const dueAlerts = intervals
+    .filter(({ id, max }) => remaining(deadlines[id], max, today) === 0)
+    .map(({ alert }) => alert);
+  const signature = dueAlerts.join("|");
+  if (signature === renderedAlerts) return;
+  renderedAlerts = signature;
+
+  if (dueAlerts.length === 0) {
+    const message = document.createElement("p");
+    message.textContent = "Ingen vedlikeholdsvarsler.";
+    alerts.replaceChildren(message);
+    return;
+  }
+
+  const notices = document.createElement("ul");
+  for (const text of dueAlerts) {
+    const item = document.createElement("li");
+    item.textContent = text;
+    notices.append(item);
+  }
+  alerts.replaceChildren(notices);
+}
+
 const refreshers = intervals.map(makeRow);
 function refreshAll() {
   refreshers.forEach((refresh) => refresh());
+  refreshAlerts();
 }
+refreshAll();
 setInterval(refreshAll, 15000);
 document.addEventListener("visibilitychange", refreshAll);
 window.addEventListener("storage", (event) => {
