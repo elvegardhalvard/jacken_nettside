@@ -6,6 +6,7 @@
   <title>Vedlikehold | Highjacken på Himmelberget</title>
   <link rel="stylesheet" href="style.css">
   <script src="maintenance.js" defer></script>
+  <script src="spa-status.js" defer></script>
 </head>
 <body>
   <header class="hero"><h1>Highjacken på Himmelberget</h1></header>
@@ -14,6 +15,9 @@
       <h2 id="varslinger">Varslinger</h2>
       <div id="maintenance-alerts" aria-live="polite">
         <p>Ingen vedlikeholdsvarsler.</p>
+      </div>
+      <div id="spa-alerts" class="spa-alerts" aria-live="polite">
+        <p>Henter feilstatus fra spabadet …</p>
       </div>
     </section>
     <section class="card" aria-labelledby="intervaller">
