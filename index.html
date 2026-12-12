@@ -6,7 +6,6 @@
   <title>Vedlikehold | Highjacken på Himmelberget</title>
   <link rel="stylesheet" href="style.css">
   <script src="maintenance.js" defer></script>
-  <script src="kontroller.js" defer></script>
 </head>
 <body>
   <header class="hero"><h1>Highjacken på Himmelberget</h1></header>
@@ -16,16 +15,6 @@
       <div id="maintenance-alerts" aria-live="polite">
         <p>Ingen vedlikeholdsvarsler.</p>
       </div>
-    </section>
-    <section class="card controller" aria-labelledby="kontroller">
-      <h2 id="kontroller">Kontroller</h2>
-      <p id="spa-status" role="status">Henter spabadstatus …</p>
-      <dl class="spa-readings">
-        <div><dt>Vanntemperatur</dt><dd id="spa-water">–</dd></div>
-        <div><dt>Måltemperatur</dt><dd id="spa-target">–</dd></div>
-        <div><dt>Varmeelement</dt><dd id="spa-heater">–</dd></div>
-        <div><dt>Vannet sist målt</dt><dd id="spa-measured">–</dd></div>
-      </dl>
     </section>
     <section class="card" aria-labelledby="intervaller">
   <h2 id="intervaller">Vedlikeholdsintervaller</h2>
@@ -37,6 +26,7 @@
   <nav class="bottom" aria-label="Hovedmeny">
     <div>
       <a href="index.html" aria-current="page">Vedlikehold</a>
+      <a href="kontroller.html">Kontroller</a>
       <a href="informasjon.html">Informasjon</a>
       <a href="innstillinger.html">Innstillinger</a>
     </div>
