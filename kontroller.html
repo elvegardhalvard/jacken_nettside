@@ -19,6 +19,19 @@
         <div><dt>Varmeelement</dt><dd id="spa-heater">–</dd></div>
         <div><dt>Vannet sist målt</dt><dd id="spa-measured">–</dd></div>
       </dl>
+      <form id="spa-temperature-form" method="post" class="spa-temperature">
+        <h3>Endre måltemperatur</h3>
+        <div class="spa-temperature-fields">
+          <label>Temperatur (°C)
+            <input name="target" type="number" step="0.5" max="40" required>
+          </label>
+          <label>Kontrollkode
+            <input name="key" type="password" autocomplete="off" required>
+          </label>
+          <button type="submit">Sett temperatur</button>
+        </div>
+        <p id="spa-command-status" role="status"></p>
+      </form>
     </section>
   </main>
   <nav class="bottom" aria-label="Hovedmeny">
